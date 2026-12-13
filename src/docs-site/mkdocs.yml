@@ -1,0 +1,97 @@
+# Claude Usage documentation site.
+#
+# Tool choice: MkDocs + Material. This is a desktop application: its documentation is a user
+# guide, and it publishes no C# library, so there is no API reference for DocFX to extract
+# (house standard DOCS-SITE.md, section 1 rule 4).
+#
+# The README is the only source of the text. hooks.py splits it into pages and makes the
+# navigation while the site is built; nothing generated is written to the repository.
+# A Markdown file added to docs/ has to be placed in the navigation by hooks.py, or the
+# strict build fails.
+#
+# Build, from the repository root:
+#   pip install -r src/docs-site/requirements.txt
+#   mkdocs build --strict -f src/docs-site/mkdocs.yml -d <folder outside the checkout>
+
+site_name: Claude Usage
+site_description: Desktop app for Windows, macOS and Linux that shows Claude plan limits, time left and the memory use of the computer
+site_url: https://retrocorelabs.github.io/claude-ui/
+repo_url: https://github.com/RetroCoreLabs/claude-ui
+repo_name: RetroCoreLabs/claude-ui
+edit_uri: ""
+docs_dir: ../../docs
+copyright: >
+  Source: <a href="https://github.com/RetroCoreLabs/claude-ui">github.com/RetroCoreLabs/claude-ui</a>.
+  Independent project, not affiliated with Anthropic.
+
+hooks:
+  - hooks.py
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: assets/icon.svg        # both published from the repository's assets/ by hooks.py
+  favicon: assets/icon.png
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  features:
+    - navigation.top
+    - navigation.footer
+    - navigation.sections
+    - search.suggest
+    - search.highlight
+    - toc.follow
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  # :name: emoji as on github.com, as plain characters (no pictures from another server)
+  - pymdownx.emoji:
+      emoji_index: !!python/name:pymdownx.emoji.gemoji
+      emoji_generator: !!python/name:pymdownx.emoji.to_alt
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight
+  - mdx_truly_sane_lists:
+      nested_indent: 2
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+  links:
+    not_found: warn

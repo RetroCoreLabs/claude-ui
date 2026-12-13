@@ -10,6 +10,8 @@ A small desktop app for Windows, macOS and Linux that shows your session and
 weekly usage limits, how much time is left in each window, and when they reset.
 It also shows the memory use of the computer and warns before it runs short.
 
+[Documentation site](https://retrocorelabs.github.io/claude-ui/)
+
 [![CI](https://github.com/RetroCoreLabs/claude-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/RetroCoreLabs/claude-ui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RetroCoreLabs/claude-ui?label=release&color=2E7D32)](https://github.com/RetroCoreLabs/claude-ui/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/RetroCoreLabs/claude-ui/total?color=00838F)](https://github.com/RetroCoreLabs/claude-ui/releases)
@@ -321,6 +323,16 @@ The tests also draw the pictures in this file, `docs/screenshot.png` and
 `docs/memory-alert.png`. They are saved when the environment variable
 `CLAUDE_USAGE_TEST_PICTURES` names an existing folder.
 
+The [documentation site](https://retrocorelabs.github.io/claude-ui/) is made from this file:
+every section becomes a page. To build it, with Python 3.11 or later:
+
+```
+pip install -r src/docs-site/requirements.txt
+mkdocs build --strict -f src/docs-site/mkdocs.yml -d <output folder outside the checkout>
+```
+
+Every push to `main` publishes it again.
+
 A self-contained single-file program for one system (`linux-x64`,
 `linux-arm64`, `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`):
 
@@ -359,9 +371,10 @@ Every push and pull request is built and tested on Windows, macOS and Linux by t
 | `src/ClaudeUsage/Views/MemoryAlertWindow.axaml` | The memory alert popup |
 | `src/ClaudeUsage/App.axaml.cs` | Tray icon, its menu, memory alert, start-up |
 | `src/ClaudeUsage.Tests/` | Unit tests |
+| `src/docs-site/` | Documentation site: settings, and the script that splits this file into pages |
 | `assets/icon.svg` | Source of the app icon |
 | `packaging/linux/` | Menu entry, icons and `install.sh` for Linux |
-| `.github/workflows/` | CI and release builds |
+| `.github/workflows/` | CI, release builds and the documentation site |
 
 Built with [Avalonia](https://avaloniaui.net/) 12 and C#.
 

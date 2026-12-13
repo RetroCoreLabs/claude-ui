@@ -22,3 +22,7 @@ last-usage.json
 .env.*
 *.pem
 *.key
+
+# Written by the documentation site build
+__pycache__/
+src/docs-site/site/
