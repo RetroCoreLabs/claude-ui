@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ClaudeUsage.ViewModels"
+        x:Class="ClaudeUsage.Views.MemoryAlertWindow"
+        x:DataType="vm:MemoryViewModel"
+        Title="Claude Usage - memory alert"
+        Icon="/Assets/icon-512.png"
+        Width="380" SizeToContent="Height" CanResize="False"
+        CanMinimize="False" CanMaximize="False"
+        Topmost="True" ShowActivated="False" ShowInTaskbar="False"
+        Background="#1A1F33"
+        FontFamily="fonts:Inter#Inter">
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="{Binding AlertText}" Foreground="{Binding CommittedBrush}"
+               FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+      <TextBlock Text="Committed" Foreground="#9AA3C0" />
+      <TextBlock Grid.Column="1" Text="{Binding CommittedText}" Foreground="#F1F3FA" />
+      <TextBlock Grid.Row="1" Text="In use" Foreground="#9AA3C0" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding InUseText}" Foreground="#F1F3FA" />
+    </Grid>
+    <TextBlock Text="{Binding LimitText}" Foreground="#9AA3C0" FontSize="12" />
+    <Button Content="Dismiss" HorizontalAlignment="Right" Click="OnDismissClick" />
+  </StackPanel>
+</Window>

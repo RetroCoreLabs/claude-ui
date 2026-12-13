@@ -17,7 +17,7 @@ weekly usage limits, how much time is left in each window, and when they reset.
 ![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20arm64-0D47A1?logo=windows11&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Intel%20%7C%20Apple%20silicon-7B1FA2?logo=apple&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20arm64-E65100?logo=linux&logoColor=white)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![Avalonia 12](https://img.shields.io/badge/Avalonia-12-00695C)
 
 <img src="docs/screenshot.png" width="380" alt="Claude Usage window with three usage cards">
@@ -48,6 +48,7 @@ weekly usage limits, how much time is left in each window, and when they reset.
 | :traffic_light: **Colour by severity** | Green, amber or red, taken from the severity the server reports for each limit. |
 | :arrows_counterclockwise: **Remaining or used** | Choose which of the two the big number and the bar show. |
 | :pushpin: **Tray icon** | A coloured number in the system tray, redrawn on every update, with all limits in the tooltip. |
+| :floppy_disk: **Memory gauge** | Memory in use and committed memory of the computer, with an alert when committed memory nears or passes the total (Windows and Linux). |
 | :mag: **Scales with the window** | Resize the window and the text and bars scale with it. |
 | :left_right_arrow: **Stacked or side by side** | One button switches the cards between a column and a row. |
 | :gear: **Settings in the window** | Cogwheel button; changes apply at once and are saved. |
@@ -103,7 +104,7 @@ Start the app. The window opens large enough to show every card.
 
 Resize the window to scale it: the text, the bars and the spacing grow and
 shrink with the window, so it can be made small or large. The window title
-shows the version, for example `Claude Usage v0.3.0`.
+shows the version, for example `Claude Usage v0.4.0`.
 
 Each card shows:
 
@@ -124,9 +125,35 @@ The tray icon shows one limit as a number in that limit's colour. Clicking it
 brings the window to the front; its menu has **Open**, **Refresh** and **Exit**.
 Closing the window exits the app.
 
-On Windows, minimising the window hides it from the taskbar; the app keeps
-running as the tray icon, and a click on the icon brings the window back. On
-macOS and Linux the window minimises the normal way.
+A minimised window stays on the taskbar. On Windows the setting
+**When minimised** can be changed to **Hide to the tray icon**: the window then
+leaves the taskbar, and a click on the tray icon brings it back.
+
+### Memory gauge and alert
+
+The memory card shows two values for the whole computer, updated every second,
+both as a share of the total physical memory:
+
+- **In use**: physical memory that is not available to programs.
+- **Committed**: memory the system has promised to programs, whether it lies in
+  physical memory or in the page file. It can be more than the total.
+
+The card also shows the **commit limit**, the most the system can promise.
+
+| Committed memory | What happens |
+| --- | --- |
+| Below 90 % of total memory | Green bar. |
+| From 90 % | Amber bar, an amber **RAM** tray icon and a popup in the corner of the screen. |
+| From 100 % | Red bar, a red **RAM** tray icon, and the popup again if it was dismissed. |
+
+The popup stays on top until it is dismissed or memory is back to normal, and
+does not take the keyboard from the program in use. A level ends when the value
+is more than 3 points below its threshold. The **Memory alert** setting turns the popup and
+the tray icon change off; the bar still changes colour.
+
+The values come from `GetPerformanceInfo` on Windows and `/proc/meminfo` on
+Linux. On macOS the card is not shown. Linux often promises far more memory than
+programs use, so the alert can come there while plenty of memory is free.
 
 ### How the "Time Left" bar is calculated
 
@@ -146,6 +173,8 @@ Open them with the cogwheel. A change takes effect at once and is saved.
 | **Show** | Remaining, Used | Remaining |
 | **Tray icon shows** | Current session, Current week (all models), Current week (model limit), Lowest remaining | Current week (all models) |
 | **Refresh** | Manual only, every 10 s, 30 s, 1 min, 5 min | Every 5 minutes |
+| **Memory alert** | On, Off | On |
+| **When minimised** (Windows only) | Stay on the taskbar, Hide to the tray icon | Stay on the taskbar |
 
 ### Where settings are stored
 
@@ -160,7 +189,7 @@ application data folder:
 
 | File | Contents |
 | --- | --- |
-| `settings.json` | The three settings above and the card layout. Created with the defaults on first start. |
+| `settings.json` | The settings above and the card layout. Created with the defaults on first start. |
 | `last-usage.json` | The last good reply from the server, when it was fetched, and the end time of a rate-limit block if one is active. |
 
 Neither file ever contains your token.
@@ -172,7 +201,9 @@ Neither file ever contains your token.
   "refreshSeconds": 300,
   "trayLimit": "weekly_all",
   "displayMode": "remaining",
-  "layout": "vertical"
+  "layout": "vertical",
+  "hideToTrayOnMinimise": false,
+  "memoryAlert": true
 }
 ```
 
@@ -182,6 +213,8 @@ Neither file ever contains your token.
 | `trayLimit` | `session`, `weekly_all`, `weekly_scoped`, or `lowest` for whichever limit has the least remaining. |
 | `displayMode` | `remaining` or `used`. |
 | `layout` | `vertical` for cards stacked on top of each other, `horizontal` for cards side by side. Set by the columns button. |
+| `hideToTrayOnMinimise` | `true` hides a minimised window from the taskbar, `false` keeps it there. Windows only. |
+| `memoryAlert` | `true` or `false`: the popup and tray icon change for committed memory. |
 
 ## Where the app finds your login
 
@@ -266,7 +299,7 @@ fetched, and sends no request.
 
 ## Build from source
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download).
 
 ```
 git clone https://github.com/RetroCoreLabs/claude-ui.git
@@ -274,7 +307,12 @@ cd claude-ui
 dotnet run --project src/ClaudeUsage
 ```
 
-The build treats warnings as errors.
+The build treats warnings as errors. Run the tests from the `src` folder:
+
+```
+cd src
+dotnet test --project ClaudeUsage.Tests
+```
 
 A self-contained single-file program for one system (`linux-x64`,
 `linux-arm64`, `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`):
@@ -291,11 +329,11 @@ packs them, writes `SHA256SUMS.txt` and creates the GitHub release with
 generated notes.
 
 ```
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
-Every push and pull request is built on Windows, macOS and Linux by the
+Every push and pull request is built and tested on Windows, macOS and Linux by the
 [CI workflow](.github/workflows/ci.yml).
 
 ## Project layout
@@ -307,10 +345,13 @@ Every push and pull request is built on Windows, macOS and Linux by the
 | `src/ClaudeUsage/Services/AppSettings.cs` | Reads and writes `settings.json` |
 | `src/ClaudeUsage/Services/UsageCache.cs` | Reads and writes `last-usage.json` |
 | `src/ClaudeUsage/Services/TrayIconRenderer.cs` | Draws the tray icon picture |
+| `src/ClaudeUsage/Services/MemoryReader.cs` | Reads the memory figures from the system |
 | `src/ClaudeUsage/Models/UsageResponse.cs` | The JSON fields the app uses |
 | `src/ClaudeUsage/ViewModels/` | Card values, countdown, settings, refresh timer |
 | `src/ClaudeUsage/Views/MainWindow.axaml` | The window and card design |
-| `src/ClaudeUsage/App.axaml.cs` | Tray icon, its menu, start-up |
+| `src/ClaudeUsage/Views/MemoryAlertWindow.axaml` | The memory alert popup |
+| `src/ClaudeUsage/App.axaml.cs` | Tray icon, its menu, memory alert, start-up |
+| `src/ClaudeUsage.Tests/` | Unit tests |
 | `assets/icon.svg` | Source of the app icon |
 | `packaging/linux/` | Menu entry, icons and `install.sh` for Linux |
 | `.github/workflows/` | CI and release builds |

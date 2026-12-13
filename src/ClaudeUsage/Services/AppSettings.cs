@@ -43,6 +43,16 @@ public sealed class AppSettings
     [JsonIgnore]
     public bool IsHorizontal => Layout == LayoutHorizontal;
 
+    // Windows only. False: a minimised window stays on the taskbar like any
+    // other. True: it leaves the taskbar and only the tray icon remains.
+    [JsonPropertyName("hideToTrayOnMinimise")]
+    public bool HideToTrayOnMinimise { get; set; }
+
+    // Whether a popup and a changed tray icon warn when committed memory
+    // gets close to, or above, the total memory of the computer.
+    [JsonPropertyName("memoryAlert")]
+    public bool MemoryAlert { get; set; } = true;
+
     // Null when refresh is manual only.
     [JsonIgnore]
     public TimeSpan? RefreshInterval => RefreshSeconds <= ManualRefresh

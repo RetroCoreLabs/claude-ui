@@ -13,7 +13,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private static readonly TimeSpan RateLimitWait = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan MaximumRateLimitWait = TimeSpan.FromHours(1);
 
-    private readonly AppSettings _settings = AppSettings.Load();
+    private readonly AppSettings _settings;
     private readonly UsageCache _cache = UsageCache.Load();
     private readonly UsageClient _client = new();
     private readonly DispatcherTimer _clock;
@@ -25,9 +25,19 @@ public sealed class MainWindowViewModel : ViewModelBase
     private Choice<string> _selectedDisplay;
     private Choice<string> _selectedTray;
     private Choice<int> _selectedRefresh;
+    private Choice<bool> _selectedMinimise;
+    private Choice<bool> _selectedMemoryAlert;
 
     public MainWindowViewModel()
+        : this(AppSettings.Load())
     {
+    }
+
+    // Takes the settings directly so tests do not depend on the user's own file.
+    internal MainWindowViewModel(AppSettings settings)
+    {
+        _settings = settings;
+
         DisplayChoices =
         [
             new("Remaining", AppSettings.DisplayRemaining),
@@ -49,6 +59,17 @@ public sealed class MainWindowViewModel : ViewModelBase
             new("Every 5 minutes", 300),
         ];
 
+        MinimiseChoices =
+        [
+            new("Stay on the taskbar", false),
+            new("Hide to the tray icon", true),
+        ];
+        MemoryAlertChoices =
+        [
+            new("On", true),
+            new("Off", false),
+        ];
+
         // A value typed into settings.json by hand gets its own entry.
         if (RefreshChoices.All(choice => choice.Value != _settings.RefreshSeconds))
         {
@@ -59,6 +80,9 @@ public sealed class MainWindowViewModel : ViewModelBase
         _selectedTray = TrayChoices.FirstOrDefault(choice => choice.Value == _settings.TrayLimit) ?? TrayChoices[1];
         _selectedRefresh = RefreshChoices.First(choice => choice.Value == _settings.RefreshSeconds);
 
+        _selectedMinimise = MinimiseChoices.First(choice => choice.Value == _settings.HideToTrayOnMinimise);
+        _selectedMemoryAlert = MemoryAlertChoices.First(choice => choice.Value == _settings.MemoryAlert);
+
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clock.Tick += (_, _) =>
         {
@@ -67,6 +91,8 @@ public sealed class MainWindowViewModel : ViewModelBase
             {
                 card.Tick(now);
             }
+
+            Memory.Update(MemoryReader.Read());
         };
 
         _refresh = new DispatcherTimer();
@@ -80,9 +106,18 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     public ObservableCollection<LimitCardViewModel> Limits { get; } = [];
 
+    public MemoryViewModel Memory { get; } = new();
+
+    public bool IsMemoryAlertActive => _settings.MemoryAlert && Memory.Level != MemoryLevel.Normal;
+
     public List<Choice<string>> DisplayChoices { get; }
     public List<Choice<string>> TrayChoices { get; }
     public List<Choice<int>> RefreshChoices { get; }
+    public List<Choice<bool>> MinimiseChoices { get; }
+    public List<Choice<bool>> MemoryAlertChoices { get; }
+
+    // The minimise setting only has an effect on Windows.
+    public bool CanHideToTray { get; } = OperatingSystem.IsWindows();
 
     public Choice<string> SelectedDisplay
     {
@@ -135,6 +170,36 @@ public sealed class MainWindowViewModel : ViewModelBase
         }
     }
 
+    public Choice<bool> SelectedMinimise
+    {
+        get => _selectedMinimise;
+        set
+        {
+            if (value is null || !Set(ref _selectedMinimise, value))
+            {
+                return;
+            }
+
+            _settings.HideToTrayOnMinimise = value.Value;
+            SaveSettings();
+        }
+    }
+
+    public Choice<bool> SelectedMemoryAlert
+    {
+        get => _selectedMemoryAlert;
+        set
+        {
+            if (value is null || !Set(ref _selectedMemoryAlert, value))
+            {
+                return;
+            }
+
+            _settings.MemoryAlert = value.Value;
+            SaveSettings();
+        }
+    }
+
     public bool IsSettingsOpen
     {
         get => _isSettingsOpen;
@@ -155,11 +220,15 @@ public sealed class MainWindowViewModel : ViewModelBase
             _settings.Layout = value ? AppSettings.LayoutHorizontal : AppSettings.LayoutVertical;
             Raise(nameof(IsHorizontal));
             Raise(nameof(CardOrientation));
+            Raise(nameof(MemoryColumns));
             SaveSettings();
         }
     }
 
     public Orientation CardOrientation => IsHorizontal ? Orientation.Horizontal : Orientation.Vertical;
+
+    // The two memory gauges lie side by side when the cards do.
+    public int MemoryColumns => IsHorizontal ? 2 : 1;
 
     public string StatusText
     {
@@ -180,6 +249,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             ShowUsage(cached, DateTimeOffset.Now);
         }
 
+        Memory.Update(MemoryReader.Read());
         _clock.Start();
         ApplyRefreshInterval();
         _ = RefreshAsync();

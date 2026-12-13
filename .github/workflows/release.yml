@@ -19,10 +19,10 @@ jobs:
       matrix:
         rid: [linux-x64, linux-arm64, win-x64, win-arm64, osx-x64, osx-arm64]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Publish
         run: >
           dotnet publish src/ClaudeUsage/ClaudeUsage.csproj
@@ -49,7 +49,7 @@ jobs:
         if: ${{ !startsWith(matrix.rid, 'win-') }}
         working-directory: publish
         run: tar -czf ClaudeUsage-${GITHUB_REF_NAME}-${{ matrix.rid }}.tar.gz ClaudeUsage-${{ matrix.rid }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ClaudeUsage-${{ matrix.rid }}
           path: |
@@ -64,7 +64,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true

@@ -85,7 +85,7 @@
        scales the result to the window, so text, bars and spacing
        grow and shrink together when the window is resized. -->
   <Viewbox Stretch="Uniform">
-  <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto" Width="424" Margin="18">
+  <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto,Auto" Width="424" Margin="18">
 
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="2,0,2,16">
       <TextBlock Text="Claude Usage" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
@@ -107,7 +107,7 @@
             Width="424" HorizontalAlignment="Left">
       <StackPanel Spacing="12">
         <TextBlock Classes="title" Text="Settings" />
-        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
           <TextBlock Grid.Row="0" Classes="setting" Text="Show" />
           <ComboBox Grid.Row="0" Grid.Column="1" Classes="setting"
                     ItemsSource="{Binding DisplayChoices}"
@@ -120,6 +120,16 @@
           <ComboBox Grid.Row="2" Grid.Column="1" Classes="setting"
                     ItemsSource="{Binding RefreshChoices}"
                     SelectedItem="{Binding SelectedRefresh}" />
+          <TextBlock Grid.Row="3" Classes="setting" Text="Memory alert" />
+          <ComboBox Grid.Row="3" Grid.Column="1" Classes="setting"
+                    ItemsSource="{Binding MemoryAlertChoices}"
+                    SelectedItem="{Binding SelectedMemoryAlert}" />
+          <TextBlock Grid.Row="4" Classes="setting" Text="When minimised"
+                     IsVisible="{Binding CanHideToTray}" />
+          <ComboBox Grid.Row="4" Grid.Column="1" Classes="setting"
+                    IsVisible="{Binding CanHideToTray}"
+                    ItemsSource="{Binding MinimiseChoices}"
+                    SelectedItem="{Binding SelectedMinimise}" />
         </Grid>
       </StackPanel>
     </Border>
@@ -182,7 +192,37 @@
       </ItemsControl>
     </ScrollViewer>
 
-    <TextBlock Grid.Row="3" Classes="muted" Text="{Binding StatusText}"
+    <!-- Memory of this computer. The alert text shares the title line, so
+         the card keeps its height when the text comes and goes. -->
+    <Border Grid.Row="3" Classes="card" Margin="0" Padding="20,14"
+            IsVisible="{Binding Memory.IsAvailable}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="title" Text="Memory" />
+          <TextBlock Grid.Column="1" Text="{Binding Memory.DetailText}"
+                     Foreground="{Binding Memory.DetailBrush}"
+                     FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+        <UniformGrid Columns="{Binding MemoryColumns}" Margin="0,0,-14,0">
+          <StackPanel Spacing="5" Margin="0,0,14,4">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" Text="In use" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Memory.InUseText}" FontSize="13" FontWeight="SemiBold" />
+            </Grid>
+            <ProgressBar Value="{Binding Memory.InUsePercent}" Foreground="{Binding Memory.InUseBrush}" />
+          </StackPanel>
+          <StackPanel Spacing="5" Margin="0,0,14,4">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="muted" Text="Committed" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Memory.CommittedText}" FontSize="13" FontWeight="SemiBold" />
+            </Grid>
+            <ProgressBar Value="{Binding Memory.CommittedPercent}" Foreground="{Binding Memory.CommittedBrush}" />
+          </StackPanel>
+        </UniformGrid>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Grid.Row="4" Classes="muted" Text="{Binding StatusText}"
                TextWrapping="Wrap" Margin="2,8,2,0" />
   </Grid>
   </Viewbox>

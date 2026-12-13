@@ -58,15 +58,20 @@ public partial class MainWindow : Window
         };
     }
 
-    // On Windows a minimised window leaves the taskbar and lives on as the
-    // tray icon; clicking the tray icon brings it back. Other systems keep
-    // the normal minimise, because a tray is not always present there.
+    // A minimised window stays on the taskbar. Only on Windows, and only when
+    // the user has chosen it in the settings, does it leave the taskbar and
+    // live on as the tray icon; clicking the tray icon brings it back. It is
+    // not the default because a minimise the user did not ask this window for
+    // (such as "minimise all") then made it disappear from the taskbar too.
+    // Other systems always keep the normal minimise, because a tray is not
+    // always present there.
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
         if (change.Property == WindowStateProperty &&
             WindowState == WindowState.Minimized &&
+            _viewModel is { Settings.HideToTrayOnMinimise: true } &&
             OperatingSystem.IsWindows())
         {
             Hide();

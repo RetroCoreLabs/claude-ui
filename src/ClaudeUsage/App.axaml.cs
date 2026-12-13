@@ -19,6 +19,7 @@ public partial class App : Application
     private MainWindowViewModel? _viewModel;
     private MainWindow? _window;
     private TrayIcon? _trayIcon;
+    private MemoryAlertWindow? _memoryAlert;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -29,6 +30,8 @@ public partial class App : Application
             _viewModel = new MainWindowViewModel();
             _window = new MainWindow { DataContext = _viewModel };
             desktop.MainWindow = _window;
+            // Closing the main window exits, also while the memory alert is open.
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             _trayIcon = new TrayIcon
             {
@@ -40,6 +43,8 @@ public partial class App : Application
             TrayIcon.SetIcons(this, [_trayIcon]);
 
             _viewModel.Updated += UpdateTrayIcon;
+            _viewModel.Updated += UpdateMemoryAlert;
+            _viewModel.Memory.LevelChanged += OnMemoryLevelChanged;
             _viewModel.Start();
         }
 
@@ -87,6 +92,31 @@ public partial class App : Application
         _window.Activate();
     }
 
+    // Opens the popup each time the level gets worse. A step down from
+    // critical to warning leaves it as it is: open if it was open, gone if
+    // it was dismissed.
+    private void OnMemoryLevelChanged(MemoryLevel before, MemoryLevel now)
+    {
+        UpdateTrayIcon();
+        UpdateMemoryAlert();
+
+        if (now > before && _memoryAlert is null && _viewModel is { Settings.MemoryAlert: true })
+        {
+            _memoryAlert = new MemoryAlertWindow { DataContext = _viewModel.Memory };
+            _memoryAlert.Closed += (_, _) => _memoryAlert = null;
+            _memoryAlert.Show();
+        }
+    }
+
+    // Closes the popup when memory is back to normal or the alert is turned off.
+    private void UpdateMemoryAlert()
+    {
+        if (_viewModel is { IsMemoryAlertActive: false })
+        {
+            _memoryAlert?.Close();
+        }
+    }
+
     private void UpdateTrayIcon()
     {
         if (_trayIcon is null || _viewModel is null)
@@ -95,7 +125,20 @@ public partial class App : Application
         }
 
         var lines = _viewModel.Limits.Select(card => card.ShortText).ToList();
+        if (_viewModel.IsMemoryAlertActive)
+        {
+            // First, because Windows cuts a long tooltip off at the end.
+            lines.Insert(0, _viewModel.Memory.AlertText);
+        }
+
         _trayIcon.ToolTipText = lines.Count > 0 ? string.Join("\n", lines) : _viewModel.StatusText;
+
+        // The memory alert takes the icon over until memory is back to normal.
+        if (_viewModel.IsMemoryAlertActive)
+        {
+            _trayIcon.Icon = TrayIconRenderer.Render("RAM", _viewModel.Memory.CommittedBrush);
+            return;
+        }
 
         var trayLimit = _viewModel.Settings.TrayLimit;
         var shown = trayLimit == LowestRemaining
