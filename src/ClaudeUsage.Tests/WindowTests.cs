@@ -63,6 +63,40 @@ public sealed class WindowTests
         Draw(new MemoryAlertWindow { DataContext = viewModel.Memory }, $"alert-{committed}");
     });
 
+    // Draws docs/screenshot.png and docs/memory-alert.png of the README, with
+    // sample values. Saved to the same folder as the pictures above.
+    [Fact]
+    public Task ReadmePictures() => OnUiThread(() =>
+    {
+        var now = DateTimeOffset.Now;
+        var viewModel = new MainWindowViewModel(new AppSettings { DisplayMode = AppSettings.DisplayUsed });
+        LimitEntry[] entries =
+        [
+            new() { Kind = "session", Group = "session", Percent = 24, Severity = "normal", ResetsAt = now.AddMinutes(192.5) },
+            new() { Kind = "weekly_all", Group = "weekly", Percent = 58, Severity = "normal", ResetsAt = now.AddMinutes(4152.5) },
+            new()
+            {
+                Kind = "weekly_scoped",
+                Group = "weekly",
+                Percent = 91,
+                Severity = "critical",
+                ResetsAt = now.AddMinutes(4152.5),
+                Scope = new LimitScope { Model = new ScopeModel { DisplayName = "Fable" } },
+            },
+        ];
+        for (var i = 0; i < entries.Length; i++)
+        {
+            viewModel.Limits.Add(new LimitCardViewModel(entries[i], now, true, null));
+        }
+
+        viewModel.StatusText = $"Updated {now:HH:mm:ss}";
+        viewModel.Memory.Update(new MemorySnapshot(64 * Gigabyte, 37 * Gigabyte, 45 * Gigabyte, 80 * Gigabyte));
+        Draw(new MainWindow { DataContext = viewModel }, "screenshot");
+
+        viewModel.Memory.Update(new MemorySnapshot(64 * Gigabyte, 52 * Gigabyte, 67 * Gigabyte, 80 * Gigabyte));
+        Draw(new MemoryAlertWindow { DataContext = viewModel.Memory }, "memory-alert");
+    });
+
     private static Task OnUiThread(Action test) =>
         HeadlessUnitTestSession.GetOrStartForAssembly(typeof(WindowTests).Assembly)
             .Dispatch(test, TestContext.Current.CancellationToken);

@@ -233,7 +233,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string StatusText
     {
         get => _statusText;
-        private set => Set(ref _statusText, value);
+        internal set => Set(ref _statusText, value);
     }
 
     public bool IsBusy

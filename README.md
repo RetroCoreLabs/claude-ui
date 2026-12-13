@@ -8,6 +8,7 @@
 
 A small desktop app for Windows, macOS and Linux that shows your session and
 weekly usage limits, how much time is left in each window, and when they reset.
+It also shows the memory use of the computer and warns before it runs short.
 
 [![CI](https://github.com/RetroCoreLabs/claude-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/RetroCoreLabs/claude-ui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/RetroCoreLabs/claude-ui?label=release&color=2E7D32)](https://github.com/RetroCoreLabs/claude-ui/releases/latest)
@@ -20,7 +21,7 @@ weekly usage limits, how much time is left in each window, and when they reset.
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![Avalonia 12](https://img.shields.io/badge/Avalonia-12-00695C)
 
-<img src="docs/screenshot.png" width="380" alt="Claude Usage window with three usage cards">
+<img src="docs/screenshot.png" width="380" alt="Claude Usage window with three usage cards and the memory card, with sample values">
 
 </div>
 
@@ -93,8 +94,8 @@ xattr -d com.apple.quarantine ClaudeUsage
 ```
 
 > [!NOTE]
-> The app is developed and tested on Linux. The Windows and macOS programs are
-> built by the release workflow and have not yet been tested on real machines.
+> The app is developed on Windows and Linux. The macOS program is built and its
+> unit tests run on every push, but it has not yet been tried on a real machine.
 > Reports are welcome in the
 > [issue tracker](https://github.com/RetroCoreLabs/claude-ui/issues).
 
@@ -146,10 +147,12 @@ The card also shows the **commit limit**, the most the system can promise.
 | From 90 % | Amber bar, an amber **RAM** tray icon and a popup in the corner of the screen. |
 | From 100 % | Red bar, a red **RAM** tray icon, and the popup again if it was dismissed. |
 
+<img src="docs/memory-alert.png" width="380" alt="Memory alert popup: committed memory is above total memory, with sample values">
+
 The popup stays on top until it is dismissed or memory is back to normal, and
 does not take the keyboard from the program in use. A level ends when the value
-is more than 3 points below its threshold. The **Memory alert** setting turns the popup and
-the tray icon change off; the bar still changes colour.
+is more than 3 points below its threshold. The **Memory alert** setting turns
+the popup and the tray icon change off; the bar still changes colour.
 
 The values come from `GetPerformanceInfo` on Windows and `/proc/meminfo` on
 Linux. On macOS the card is not shown. Linux often promises far more memory than
@@ -313,6 +316,10 @@ The build treats warnings as errors. Run the tests from the `src` folder:
 cd src
 dotnet test --project ClaudeUsage.Tests
 ```
+
+The tests also draw the pictures in this file, `docs/screenshot.png` and
+`docs/memory-alert.png`. They are saved when the environment variable
+`CLAUDE_USAGE_TEST_PICTURES` names an existing folder.
 
 A self-contained single-file program for one system (`linux-x64`,
 `linux-arm64`, `win-x64`, `win-arm64`, `osx-x64`, `osx-arm64`):
